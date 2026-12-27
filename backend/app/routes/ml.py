@@ -1,29 +1,18 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import User
-from fastapi.security import OAuth2PasswordBearer
-from jose import jwt, JWTError
+from app.services.auth_service import current_user as authenticated_user
 import json
 
 router = APIRouter()
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
-SECRET_KEY = "learn-ai-super-secret-key"
-ALGORITHM = "HS256"
+
 
 @router.get("/match")
-def generate_study_insights(token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)):
-    try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-        email = payload.get("sub")
-    except JWTError:
-        raise HTTPException(status_code=401, detail="Invalid token")
-
-    current_user = db.query(User).filter(User.email == email).first()
-
+def generate_study_insights(current_user: User = Depends(authenticated_user), db: Session = Depends(get_db)):
     try:
         my_stats = json.loads(current_user.subjects)
-    except:
+    except (TypeError, ValueError):
         my_stats = {"Mathematics": 0, "Physics": 0, "Chemistry": 0, "Literature": 0}
     focus_areas = []
     strengths = []
@@ -41,7 +30,7 @@ def generate_study_insights(token: str = Depends(oauth2_scheme), db: Session = D
     for u in other_users:
         try:
             all_peers.append({"name": u.name, "stats": json.loads(u.subjects)})
-        except:
+        except (TypeError, ValueError):
             pass
     ghost_peers = [
         {"name": "Alex Developer", "stats": {"Mathematics": 90, "Physics": 85, "Chemistry": 95, "Literature": 60}},

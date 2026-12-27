@@ -22,12 +22,22 @@ export default function CoursesPage() {
   const [currentNotes, setCurrentNotes] = useState("");
   const [savingNotes, setSavingNotes] = useState(false);
 
-  // Load saved notes from memory on initial load
+  const [loadingNotes, setLoadingNotes] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+
   useEffect(() => {
-    const savedNotes = localStorage.getItem("learnai_saved_notes");
-    if (savedNotes) {
-      setAllNotes(JSON.parse(savedNotes));
-    }
+    let active = true;
+    Promise.all(TEXTBOOKS.map(async ({ id }) => {
+      const res = await api.get('/notes/' + id);
+      return [id, res.data[0]?.content ?? ""];
+    })).then(entries => {
+      if (active) setAllNotes(Object.fromEntries(entries));
+    }).catch(() => {
+      if (active) setLoadFailed(true);
+    }).finally(() => {
+      if (active) setLoadingNotes(false);
+    });
+    return () => { active = false; };
   }, []);
 
   // When a book is clicked, load its specific notes into the text box
@@ -44,15 +54,11 @@ export default function CoursesPage() {
     setSavingNotes(true);
     
     try {
-      // Save to Backend (Optional, keeping your original code)
-      await api.post('/notes/save', { course_id: selectedBook.id, content: currentNotes }).catch(() => {});
-      
-      // Save locally so the student can actually read it when they come back!
-      const updatedNotes = { ...allNotes, [selectedBook.id]: currentNotes };
-      setAllNotes(updatedNotes);
-      localStorage.setItem("learnai_saved_notes", JSON.stringify(updatedNotes));
-      
+      await api.post('/notes/save', { course_id: selectedBook.id, content: currentNotes });
+      setAllNotes(previous => ({ ...previous, [selectedBook.id]: currentNotes }));
       alert("Notes saved successfully!");
+    } catch {
+      alert("Couldn't save notes. Please check your connection and sign-in.");
     } finally {
       setSavingNotes(false);
     }
@@ -109,7 +115,7 @@ export default function CoursesPage() {
               <div className="flex items-center gap-4">
                 {allNotes[selectedBook.id] && <span className="text-xs text-gray-500 flex items-center gap-1"><Clock size={12}/> Last saved</span>}
                 <button 
-                  onClick={handleSaveNotes} disabled={savingNotes}
+                  onClick={handleSaveNotes} disabled={savingNotes || loadingNotes || loadFailed}
                   className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-blue-700 shadow-sm disabled:bg-blue-400 transition-colors"
                 >
                   {savingNotes ? <Loader2 className="animate-spin" size={16} /> : <Save size={16} />}
@@ -117,10 +123,11 @@ export default function CoursesPage() {
                 </button>
               </div>
             </div>
+            {loadFailed && <p role="alert">Notes unavailable. Sign in and reload to retry.</p>}
             <textarea
               className="w-full flex-grow min-h-[200px] p-6 focus:outline-none resize-none text-gray-700 leading-relaxed rounded-b-xl"
               placeholder={`Start typing your notes for ${selectedBook.title} here...`}
-              value={currentNotes}
+              disabled={savingNotes || loadingNotes || loadFailed} maxLength={50000} value={currentNotes}
               onChange={(e) => setCurrentNotes(e.target.value)}
             />
           </div>

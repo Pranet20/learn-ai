@@ -32,7 +32,6 @@ export default function Login() {
       // Force a hard navigation to the dashboard to reload state
       window.location.href = '/dashboard';
     } catch (err) {
-      console.error("Login failed", err);
       setError("Invalid email or password. Please try again.");
     } finally {
       setIsLoading(false);

@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import DashboardLayout from "@/components/DashboardLayout";
 import api from "@/lib/api";
 
@@ -40,20 +40,6 @@ export default function AssessmentsPage() {
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const [score, setScore] = useState(0);
   const [isFinished, setIsFinished] = useState(false);
-  const [userEmail, setUserEmail] = useState("");
-
-  useEffect(() => {
-    const fetchUser = async () => {
-      try {
-        const res = await api.get("/users/me");
-        setUserEmail(res.data.email);
-      } catch (err) {
-        console.error("Could not fetch user");
-      }
-    };
-    fetchUser();
-  }, []);
-
   const startQuiz = (subject: string) => {
     setActiveSubject(subject);
     setCurrentQuestion(0);
@@ -82,7 +68,6 @@ export default function AssessmentsPage() {
 
     try {
       await api.post("/assessments/submit", {
-        email: userEmail,
         subject: subject,
         score: percentage
       });

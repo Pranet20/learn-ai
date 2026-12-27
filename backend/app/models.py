@@ -13,12 +13,13 @@ class User(Base):
     email = Column(String, unique=True, index=True, nullable=False)
     password = Column(String, nullable=False)
     role = Column(Enum(UserRole), default=UserRole.STUDENT)
-    subjects = Column(Text, default='{"Algebra": 0, "Physics": 0, "Coding": 0, "Literature": 0}')
+    subjects = Column(Text, default='{"Mathematics": 0, "Physics": 0, "Chemistry": 0, "Literature": 0}')
 
 class Note(Base):
-    __tablename__ = "notes"
+    # Legacy notes had no trustworthy owner. Keep them separate.
+    __tablename__ = "student_notes"
     id = Column(Integer, primary_key=True, index=True)
-    user_id = Column(Integer, ForeignKey("users.id"))
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     course_id = Column(Integer)
     content = Column(Text, nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
