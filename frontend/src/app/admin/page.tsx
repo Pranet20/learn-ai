@@ -33,6 +33,8 @@ export default function AdminDashboard() {
 
   if (loading) return <DashboardLayout><div className="flex justify-center items-center h-64 text-blue-600"><Loader2 className="animate-spin" size={32} /></div></DashboardLayout>;
 
+  if (!stats) return <DashboardLayout><p role="alert">Admin data unavailable. Check your access and try again.</p></DashboardLayout>;
+
   // Setup data for the Bar Chart
   const chartData = {
     labels: Object.keys(stats?.subject_performance || {}),

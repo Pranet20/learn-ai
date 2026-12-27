@@ -43,7 +43,6 @@ export default function AIChatbot() {
         { role: "assistant", content: res.data.response || res.data.reply || "I processed that, but returned no text." }
       ]);
     } catch (error) {
-      console.error("AI Chat Error:", error);
       setMessages((prev) => [
         ...prev,
         { role: "assistant", content: "⚠️ Connection error. Please ensure the FastAPI backend is running and the /ai/chat endpoint is configured." }

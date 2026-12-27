@@ -1,42 +1,30 @@
-from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
-import os
-from dotenv import load_dotenv
-import traceback
-from google import genai 
-load_dotenv(dotenv_path=".env")
-router = APIRouter()
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
-if GEMINI_API_KEY:
-    client = genai.Client(api_key=GEMINI_API_KEY)
-    print("✅ Gemini AI Key Loaded Successfully with NEW GenAI Client!")
-else:
-    client = None
-    print(" ERROR: Gemini API Key NOT FOUND. Check your .env file!")
+from fastapi import APIRouter, Depends, HTTPException
+from google import genai
+from pydantic import BaseModel, Field
+
+from app.config import GEMINI_API_KEY, GEMINI_MODEL
+from app.services.auth_service import current_user
+
+router = APIRouter(dependencies=[Depends(current_user)])
+client = genai.Client(api_key=GEMINI_API_KEY, http_options={"timeout": 30000}) if GEMINI_API_KEY else None
+
 
 class ChatRequest(BaseModel):
-    prompt: str
+    prompt: str = Field(min_length=1, max_length=4000)
+
 
 @router.post("/chat")
 async def chat_with_ai(request: ChatRequest):
-    if not client:
-        return {"response": "🤖 I am currently in 'Offline Mode'. The backend cannot find the GEMINI_API_KEY in the .env file!"}
-
+    if client is None:
+        return {"response": "The tutor is offline. Please try again later."}
     try:
-        system_prompt = (
-            "You are an expert AI tutor for a student portal called LearnAI. "
-            "You help students with subjects like Math, Physics, and Coding. "
-            "Keep your answers friendly, highly educational, and concise.\n\n"
-            f"Student asks: {request.prompt}"
+        result = await client.aio.models.generate_content(
+            model=GEMINI_MODEL,
+            contents=request.prompt,
+            config={"system_instruction": "You are LearnAI's tutor. Explain concepts clearly and concisely."},
         )
-        response = client.models.generate_content(
-            model='gemini-2.5-flash',
-            contents=system_prompt,
-        )
-        
-        return {"response": response.text}
-    
-    except Exception as e:
-        print("--- AI ERROR TRACEBACK ---")
-        traceback.print_exc()
-        return {"response": f"Oops! Technical issue: {str(e)}"}
+        if result.text:
+            return {"response": result.text}
+    except Exception:
+        raise HTTPException(502, "Tutor unavailable") from None
+    raise HTTPException(502, "Tutor returned no text")

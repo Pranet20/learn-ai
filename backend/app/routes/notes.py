@@ -1,24 +1,29 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
+
 from app.database import get_db
-from app.models import Note
-from pydantic import BaseModel
+from app.models import Note, User
+from app.services.auth_service import current_user
 
 router = APIRouter()
 
+
 class NoteCreate(BaseModel):
-    course_id: int
-    content: str
+    model_config = ConfigDict(extra="forbid")
+    course_id: int = Field(gt=0)
+    content: str = Field(max_length=50000)
+
 
 @router.post("/save")
-async def save_note(data: NoteCreate, db: Session = Depends(get_db)):
-    new_note = Note(user_id=1, course_id=data.course_id, content=data.content)
-    db.add(new_note)
+def save_note(data: NoteCreate, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    note = Note(user_id=user.id, course_id=data.course_id, content=data.content)
+    db.add(note)
     db.commit()
-    db.refresh(new_note)
-    return {"message": "Note saved successfully", "id": new_note.id}
+    return {"message": "Note saved successfully", "id": note.id}
+
 
 @router.get("/{course_id}")
-async def get_notes(course_id: int, db: Session = Depends(get_db)):
-    notes = db.query(Note).filter(Note.course_id == course_id).all()
-    return notes
+def get_notes(course_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    notes = db.query(Note).filter_by(user_id=user.id, course_id=course_id).order_by(Note.id.desc())
+    return [{"id": n.id, "course_id": n.course_id, "content": n.content} for n in notes]

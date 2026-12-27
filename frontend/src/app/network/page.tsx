@@ -11,8 +11,8 @@ export default function StudySyncNetwork() {
   useEffect(() => {
     const fetchMatch = async () => {
       try {
-        const res = await api.get('/ai/studysync/match');
-        setMatch(res.data);
+        const res = await api.get('/ml/match');
+        setMatch(res.data.top_match);
       } catch (err) {
         console.error("Failed to load match");
       } finally {
@@ -33,7 +33,7 @@ export default function StudySyncNetwork() {
         </div>
 
         {loading ? (
-          <div className="h-64 flex items-center justify-center text-blue-600 font-medium">Calculating ML Vectors...</div>
+          <div className="h-64 flex items-center justify-center text-blue-600 font-medium">Finding a study partner...</div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             
@@ -47,12 +47,12 @@ export default function StudySyncNetwork() {
 
               <div className="flex flex-col md:flex-row items-center gap-8 relative z-10">
                 <div className="w-32 h-32 bg-white/10 rounded-full border-4 border-white/20 flex items-center justify-center text-4xl font-black shadow-inner">
-                  {match?.match_name?.charAt(0) || 'A'}
+                  {match?.name?.charAt(0) || '–'}
                 </div>
                 
                 <div className="flex-1 text-center md:text-left">
-                  <h3 className="text-3xl font-bold mb-2">{match?.match_name || 'Alex Johnson'}</h3>
-                  <p className="text-blue-100 mb-6 text-lg">{match?.reason || 'High proficiency in your weakest subject (Algebra).'}</p>
+                  <h3 className="text-3xl font-bold mb-2">{match?.name || 'No match available'}</h3>
+                  <p className="text-blue-100 mb-6 text-lg">{match ? match.expertise + " · " + match.peer_score + "%" : "Try again after completing a quiz."}</p>
                   
                   <div className="flex flex-wrap justify-center md:justify-start gap-3">
                     <button className="bg-white text-blue-900 px-6 py-3 rounded-xl font-bold hover:bg-blue-50 transition-colors flex items-center gap-2 shadow-lg">
@@ -68,15 +68,15 @@ export default function StudySyncNetwork() {
               {/* Match Stats */}
               <div className="mt-8 grid grid-cols-3 gap-4 border-t border-white/10 pt-8">
                 <div className="text-center">
-                  <div className="text-3xl font-black text-white mb-1">94%</div>
+                  <div className="text-3xl font-black text-white mb-1">{match ? match.match_rate + "%" : "–"}</div>
                   <div className="text-blue-300 text-sm font-medium">Complementary Score</div>
                 </div>
                 <div className="text-center border-x border-white/10">
-                  <div className="text-3xl font-black text-white mb-1">Algebra</div>
+                  <div className="text-3xl font-black text-white mb-1">{match?.expertise || "–"}</div>
                   <div className="text-blue-300 text-sm font-medium">They can teach you</div>
                 </div>
                 <div className="text-center">
-                  <div className="text-3xl font-black text-white mb-1">Coding</div>
+                  <div className="text-3xl font-black text-white mb-1">–</div>
                   <div className="text-blue-300 text-sm font-medium">You can teach them</div>
                 </div>
               </div>
