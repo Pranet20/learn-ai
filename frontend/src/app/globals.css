@@ -2,3 +2,10 @@
 button, a, [role="button"] {
   cursor: pointer !important;
 }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes tutor-open { from { opacity: .4; transform: translateY(8px); } }
+  #learn-tutor { animation: tutor-open .18s ease-out; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #learn-tutor, #learn-tutor * { animation: none !important; transition: none !important; }
+}

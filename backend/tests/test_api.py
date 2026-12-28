@@ -86,6 +86,8 @@ def test_tutor(client, monkeypatch):
     assert client.post(url, json=body).status_code == 401
     headers = register(client, "tutor")
     assert "offline" in client.post(url, headers=headers, json=body).json()["response"]
+    assert client.post(url, headers=headers, json=body).json()["available"] is False
+    assert client.post(url, headers=headers, json={"prompt": "x" * 4001}).status_code == 422
     generate = AsyncMock(return_value=SimpleNamespace(text="Gravity is attractive."))
     fake = SimpleNamespace(aio=SimpleNamespace(models=SimpleNamespace(generate_content=generate)))
     monkeypatch.setattr(ai, "client", fake)
