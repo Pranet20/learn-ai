@@ -16,7 +16,7 @@ class ChatRequest(BaseModel):
 @router.post("/chat")
 async def chat_with_ai(request: ChatRequest):
     if client is None:
-        return {"response": "The tutor is offline. Please try again later."}
+        return {"response": "The tutor is offline. Please try again later.", "available": False}
     try:
         result = await client.aio.models.generate_content(
             model=GEMINI_MODEL,
