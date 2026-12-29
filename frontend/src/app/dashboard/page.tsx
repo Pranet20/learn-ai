@@ -29,20 +29,9 @@ export default function Dashboard() {
         const userRes = await api.get("/users/me");
         setProfile(userRes.data);
 
-        // Load Timetable events & reminders
-        const savedReminders = localStorage.getItem("learnai_reminders");
-        if (savedReminders) setRemindersOn(JSON.parse(savedReminders));
-
-        const savedEvents = localStorage.getItem("learnai_timetable");
-        if (savedEvents) setTodayEvents(JSON.parse(savedEvents));
-        
-        // NEW: Load Connected Peers Count
-        const savedConnections = localStorage.getItem("learnai_connections");
-        if (savedConnections) {
-          const peersList = JSON.parse(savedConnections);
-          setPeerCount(peersList.length);
-        }
-
+        setRemindersOn(userRes.data.reminders);
+        setTodayEvents(userRes.data.events);
+        setPeerCount(userRes.data.peers.length);
       } catch (err) {
         localStorage.removeItem('token');
         router.push('/login');

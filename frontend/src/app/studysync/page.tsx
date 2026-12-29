@@ -13,6 +13,8 @@ export default function StudySyncPage() {
   useEffect(() => {
     const fetchInsights = async () => {
       try {
+        const profile = await api.get("/users/me");
+        setConnectedPeers(profile.data.peers);
         const res = await api.get("/ml/match");
         setMlData(res.data);
       } catch (err) {
@@ -23,15 +25,10 @@ export default function StudySyncPage() {
     };
     fetchInsights();
 
-    // Load previously sent connections from memory
-    const savedConnections = localStorage.getItem("learnai_connections");
-    if (savedConnections) {
-      setConnectedPeers(JSON.parse(savedConnections));
-    }
   }, []);
 
   // NEW: Function to handle sending the request
-  const handleConnect = () => {
+  const handleConnect = async () => {
     if (!mlData?.top_match) return;
     
     const peerName = mlData.top_match.name;
@@ -39,11 +36,11 @@ export default function StudySyncPage() {
     // Prevent connecting with the same person twice
     if (!connectedPeers.includes(peerName)) {
       const updatedPeers = [...connectedPeers, peerName];
-      setConnectedPeers(updatedPeers);
-      
-      // Save it so the Dashboard can read it!
-      localStorage.setItem("learnai_connections", JSON.stringify(updatedPeers));
-      alert(`Connection request sent to ${peerName}! They have been added to your Study Peers.`);
+      try {
+        await api.patch("/users/me", { peers: updatedPeers });
+        setConnectedPeers(updatedPeers);
+        alert(peerName + " saved to your study peers.");
+      } catch { alert("Could not save this peer. Please retry."); }
     }
   };
 
@@ -65,7 +62,7 @@ export default function StudySyncPage() {
       <div className="p-8 w-full max-w-7xl mx-auto animate-in fade-in duration-500">
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-gray-900 mb-2">StudySync Match</h1>
-          <p className="text-gray-600">Our Machine Learning algorithm pairs you with the perfect study partner based on your skill gaps.</p>
+          <p className="text-gray-600">StudySync compares quiz scores to suggest a peer for your largest skill gap. Saved peers are private bookmarks.</p>
         </div>
 
         {!mlData?.focus_areas?.length && !mlData?.strengths?.length ? (
@@ -123,6 +120,7 @@ export default function StudySyncPage() {
                       </div>
                       <div>
                         <h3 className="text-2xl font-bold text-gray-900 mb-1">{mlData.top_match.name}</h3>
+                        {mlData.top_match.demo && <p className="text-sm font-medium">Sample profile</p>}
                         <p className="text-blue-700 font-medium bg-blue-100 inline-block px-3 py-1 rounded-full text-sm">
                           Strong in {mlData.top_match.expertise} (Score: {mlData.top_match.peer_score}%)
                         </p>
@@ -143,7 +141,7 @@ export default function StudySyncPage() {
                           : "bg-blue-600 text-white hover:bg-blue-700"
                       }`}
                     >
-                      {hasRequestedCurrentMatch ? "✓ Request Sent" : "Send Connection Request"}
+                      {hasRequestedCurrentMatch ? "✓ Peer saved" : "Save study peer"}
                     </button>
                   </div>
                 ) : (

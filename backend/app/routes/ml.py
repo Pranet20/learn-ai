@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from app.database import get_db
-from app.models import User
+from app.models import StudyState, User
 from app.services.auth_service import current_user as authenticated_user
 import json
 
@@ -24,7 +24,8 @@ def generate_study_insights(current_user: User = Depends(authenticated_user), db
             strengths.append({"subject": subject, "score": score})
             
     focus_areas.sort(key=lambda x: x["gap"], reverse=True)
-    other_users = db.query(User).filter(User.id != current_user.id).all()
+    hidden = db.query(StudyState.user_id).filter(StudyState.discovery.is_(False))
+    other_users = db.query(User).filter(User.id != current_user.id, ~User.id.in_(hidden)).all()
     all_peers = []
     
     for u in other_users:
@@ -56,6 +57,7 @@ def generate_study_insights(current_user: User = Depends(authenticated_user), db
         "strengths": strengths,
         "top_match": {
             "name": best_match["name"] if best_match else "No Match Found",
+            "demo": any(best_match is candidate for candidate in ghost_peers),
             "expertise": target_subject,
             "peer_score": highest_score,
             "match_rate": match_rate

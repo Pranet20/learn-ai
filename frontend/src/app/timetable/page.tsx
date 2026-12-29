@@ -2,7 +2,8 @@
 import { useState, useEffect } from "react";
 import DashboardLayout from "@/components/DashboardLayout";
 
-// Simplified Event interface (No more 'tab' needed!)
+import api from "@/lib/api";
+
 interface Event {
   id: number;
   title: string;
@@ -21,38 +22,38 @@ export default function TimetablePage() {
   const [newEventDate, setNewEventDate] = useState("");
   const [newEventTime, setNewEventTime] = useState("");
 
-  // Load events AND reminder settings when the page opens
+  const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
-    const savedEvents = localStorage.getItem("learnai_timetable");
-    if (savedEvents) setEvents(JSON.parse(savedEvents));
-
-    const savedReminders = localStorage.getItem("learnai_reminders");
-    if (savedReminders) setNotificationsEnabled(JSON.parse(savedReminders));
+    api.get("/users/me").then(({data}) => {
+      setEvents(data.events);
+      setNotificationsEnabled(data.reminders);
+      setReady(true);
+    }).catch(() => setFailed(true));
   }, []);
 
-  // Toggle reminders and save to memory for the Dashboard to see
-  const toggleReminders = () => {
-    const newVal = !notificationsEnabled;
-    setNotificationsEnabled(newVal);
-    localStorage.setItem("learnai_reminders", JSON.stringify(newVal));
+  const toggleReminders = async () => {
+    try {
+      await api.patch("/users/me", { reminders: !notificationsEnabled });
+      setNotificationsEnabled(!notificationsEnabled);
+    } catch { alert("Could not update reminders."); }
   };
 
-  const handleAddEvent = (e: React.FormEvent) => {
+  const saveEvents = async (updated: Event[]) => {
+    try {
+      await api.patch("/users/me", { events: updated });
+      setEvents(updated);
+      return true;
+    } catch { alert("Could not save the schedule. Please retry."); return false; }
+  };
+
+  const handleAddEvent = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newEventTitle.trim() || !newEventDate.trim() || !newEventTime.trim()) return;
-
-    const newEvent: Event = {
-      id: Date.now(),
-      title: newEventTitle,
-      date: newEventDate,
-      time: newEventTime,
-      type: "Study Session",
-    };
-
-    const updatedEvents = [...events, newEvent];
-    setEvents(updatedEvents);
-    localStorage.setItem("learnai_timetable", JSON.stringify(updatedEvents));
-
+    if (!newEventTitle.trim() || !newEventDate || !newEventTime) return;
+    if (!await saveEvents([...events, {
+      id: Date.now(), title: newEventTitle.trim(), date: newEventDate,
+      time: newEventTime, type: "Study Session",
+    }])) return;
     setIsModalOpen(false);
     setNewEventTitle("");
     setNewEventDate("");
@@ -61,9 +62,10 @@ export default function TimetablePage() {
 
   const handleDeleteEvent = (id: number) => {
     const updatedEvents = events.filter(event => event.id !== id);
-    setEvents(updatedEvents);
-    localStorage.setItem("learnai_timetable", JSON.stringify(updatedEvents));
+    void saveEvents(updatedEvents);
   };
+
+  if (!ready) return <p role="status">{failed ? "Schedule unavailable. Reload to retry." : "Loading schedule…"}</p>;
 
   return (
     <DashboardLayout>
