@@ -24,7 +24,7 @@ def generate_study_insights(current_user: User = Depends(authenticated_user), db
             strengths.append({"subject": subject, "score": score})
             
     focus_areas.sort(key=lambda x: x["gap"], reverse=True)
-    hidden = db.query(StudyState.user_id).filter(StudyState.discovery == 0)
+    hidden = db.query(StudyState.user_id).filter(StudyState.discovery.is_(False))
     other_users = db.query(User).filter(User.id != current_user.id, ~User.id.in_(hidden)).all()
     all_peers = []
     

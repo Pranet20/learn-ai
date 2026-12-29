@@ -1,5 +1,5 @@
 import enum
-from sqlalchemy import Column, Integer, String, Text, ForeignKey, DateTime, Enum
+from sqlalchemy import Boolean, Column, Integer, String, Text, ForeignKey, DateTime, Enum
 from sqlalchemy.sql import func
 from app.database import Base
 class UserRole(enum.Enum):
@@ -30,7 +30,7 @@ class StudyState(Base):
     user_id = Column(Integer, ForeignKey("users.id"), primary_key=True)
     events = Column(Text, nullable=False, default="[]")
     peers = Column(Text, nullable=False, default="[]")
-    reminders = Column(Integer, nullable=False, default=0)
-    discovery = Column(Integer, nullable=False, default=1)
-    notifications = Column(Integer, nullable=False, default=1)
+    reminders = Column(Boolean, nullable=False, default=False)
+    discovery = Column(Boolean, nullable=False, default=True)
+    notifications = Column(Boolean, nullable=False, default=True)
     avatar = Column(Text)
