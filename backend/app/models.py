@@ -23,3 +23,14 @@ class Note(Base):
     course_id = Column(Integer)
     content = Column(Text, nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
+class StudyState(Base):
+    __tablename__ = "study_state"
+    user_id = Column(Integer, ForeignKey("users.id"), primary_key=True)
+    events = Column(Text, nullable=False, default="[]")
+    peers = Column(Text, nullable=False, default="[]")
+    reminders = Column(Integer, nullable=False, default=0)
+    discovery = Column(Integer, nullable=False, default=1)
+    notifications = Column(Integer, nullable=False, default=1)
+    avatar = Column(Text)

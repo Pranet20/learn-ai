@@ -9,3 +9,10 @@ button, a, [role="button"] {
 @media (prefers-reduced-motion: reduce) {
   #learn-tutor, #learn-tutor * { animation: none !important; transition: none !important; }
 }
+:where(button, input, a, select):focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  main > :first-child { animation: tutor-open .16s ease-out; }
+}

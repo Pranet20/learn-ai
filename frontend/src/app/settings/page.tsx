@@ -17,7 +17,9 @@ export default function SettingsPage() {
   const [emailNotifications, setEmailNotifications] = useState(true);
   const [studySyncDiscovery, setStudySyncDiscovery] = useState(true);
 
-  // A reference to secretly trigger the file explorer
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [failed, setFailed] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Fetch real user data when the page loads
@@ -27,8 +29,11 @@ export default function SettingsPage() {
         const res = await api.get("/users/me");
         setName(res.data.name);
         setEmail(res.data.email);
-      } catch (err) {
-        console.error("Failed to load user data", err);
+        setAvatarPreview(res.data.avatar);
+        setEmailNotifications(res.data.notifications);
+        setStudySyncDiscovery(res.data.discovery);
+      } catch {
+        setFailed(true);
       } finally {
         setIsLoading(false);
       }
@@ -40,21 +45,31 @@ export default function SettingsPage() {
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      // Create a temporary URL to preview the image instantly
-      const imageUrl = URL.createObjectURL(file);
-      setAvatarPreview(imageUrl);
+      if (!["image/jpeg", "image/png", "image/gif"].includes(file.type) || file.size > 2097152) {
+        alert("Choose a JPG, PNG or GIF up to 2 MB."); return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => setAvatarPreview(String(reader.result));
+      reader.readAsDataURL(file);
     }
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
+    if (activeTab === "Security" && (!current || next.length < 12 || next.length > 128)) {
+      alert("Enter the current password and a new password of 12–128 characters."); return;
+    }
     setIsSaving(true);
-    // Simulate saving to database
-    setTimeout(() => {
-      setIsSaving(false);
+    try {
+      await api.patch("/users/me", activeTab === "Security"
+        ? { current_password: current, new_password: next }
+        : { name, avatar: avatarPreview, notifications: emailNotifications, discovery: studySyncDiscovery });
+      setCurrent(""); setNext("");
       alert("Settings saved successfully!");
-    }, 1000);
+    } catch { alert("Could not save. Check your entries and retry."); }
+    finally { setIsSaving(false); }
   };
 
+  if (failed) return <p role="alert">Settings unavailable. Reload to retry.</p>;
   if (isLoading) {
     return (
       <DashboardLayout>
@@ -170,7 +185,7 @@ export default function SettingsPage() {
                     <div className="flex items-center justify-between p-4 border border-gray-100 rounded-xl bg-gray-50">
                       <div>
                         <p className="font-bold text-gray-800">Email Notifications</p>
-                        <p className="text-sm text-gray-500">Receive updates about new courses and quiz reminders.</p>
+                        <p className="text-sm text-gray-500">Save your preference. Email delivery is not connected.</p>
                       </div>
                       <button 
                         onClick={() => setEmailNotifications(!emailNotifications)}
@@ -192,11 +207,11 @@ export default function SettingsPage() {
                   <div className="space-y-4">
                     <div>
                       <label className="block text-sm font-bold text-gray-700 mb-1">Current Password</label>
-                      <input type="password" placeholder="••••••••" className="w-full p-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none" />
+                      <input type="password" value={current} onChange={e => setCurrent(e.target.value)} placeholder="••••••••" className="w-full p-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none" />
                     </div>
                     <div>
                       <label className="block text-sm font-bold text-gray-700 mb-1">New Password</label>
-                      <input type="password" placeholder="••••••••" className="w-full p-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none" />
+                      <input type="password" value={next} onChange={e => setNext(e.target.value)} placeholder="••••••••" className="w-full p-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none" />
                     </div>
                   </div>
                 </div>

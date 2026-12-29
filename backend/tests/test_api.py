@@ -117,3 +117,22 @@ def test_allowed_browser_origins(client):
             "Origin": origin, "Access-Control-Request-Method": "POST",
         })
         assert response.status_code == expected
+
+
+def test_private_state_and_atomic_profile_update(client):
+    a, b = register(client, "learnera"), register(client, "learnerb")
+    url = API + "/users/me"
+    changes = dict(events=[dict(id=1, date="2027-01-01", time="10:00", title="Study", type="Study Session")],
+                   peers=["Jane"], reminders=True, discovery=False, name="Updated")
+    assert client.patch(url, headers=a, json=changes).status_code == 200
+    for key, value in changes.items():
+        assert client.get(url, headers=a).json()[key] == value
+        assert client.get(url, headers=b).json()[key] != value
+    assert client.patch(url, headers=b, json={"user_id": 1}).status_code == 422
+    update = dict(current_password="incorrect", new_password=PASSWORD + "!", name="Rejected")
+    assert client.patch(url, headers=a, json=update).status_code == 400
+    assert client.get(url, headers=a).json()["name"] == "Updated"
+    update.update(current_password=PASSWORD, name="Updated")
+    assert client.patch(url, headers=a, json=update).status_code == 200
+    for password, status in [(PASSWORD, 401), (PASSWORD + "!", 200)]:
+        assert client.post(API + "/auth/login", data={"username": "learnera@example.org", "password": password}).status_code == status

@@ -13,6 +13,8 @@ export default function StudySyncPage() {
   useEffect(() => {
     const fetchInsights = async () => {
       try {
+        const profile = await api.get("/users/me");
+        setConnectedPeers(profile.data.peers);
         const res = await api.get("/ml/match");
         setMlData(res.data);
       } catch (err) {
@@ -23,15 +25,10 @@ export default function StudySyncPage() {
     };
     fetchInsights();
 
-    // Load previously sent connections from memory
-    const savedConnections = localStorage.getItem("learnai_connections");
-    if (savedConnections) {
-      setConnectedPeers(JSON.parse(savedConnections));
-    }
   }, []);
 
   // NEW: Function to handle sending the request
-  const handleConnect = () => {
+  const handleConnect = async () => {
     if (!mlData?.top_match) return;
     
     const peerName = mlData.top_match.name;
@@ -39,11 +36,11 @@ export default function StudySyncPage() {
     // Prevent connecting with the same person twice
     if (!connectedPeers.includes(peerName)) {
       const updatedPeers = [...connectedPeers, peerName];
-      setConnectedPeers(updatedPeers);
-      
-      // Save it so the Dashboard can read it!
-      localStorage.setItem("learnai_connections", JSON.stringify(updatedPeers));
-      alert(`Connection request sent to ${peerName}! They have been added to your Study Peers.`);
+      try {
+        await api.patch("/users/me", { peers: updatedPeers });
+        setConnectedPeers(updatedPeers);
+        alert(peerName + " saved to your study peers.");
+      } catch { alert("Could not save this peer. Please retry."); }
     }
   };
 
@@ -143,7 +140,7 @@ export default function StudySyncPage() {
                           : "bg-blue-600 text-white hover:bg-blue-700"
                       }`}
                     >
-                      {hasRequestedCurrentMatch ? "✓ Request Sent" : "Send Connection Request"}
+                      {hasRequestedCurrentMatch ? "✓ Peer saved" : "Save study peer"}
                     </button>
                   </div>
                 ) : (
