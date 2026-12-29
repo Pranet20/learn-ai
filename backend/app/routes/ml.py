@@ -57,6 +57,7 @@ def generate_study_insights(current_user: User = Depends(authenticated_user), db
         "strengths": strengths,
         "top_match": {
             "name": best_match["name"] if best_match else "No Match Found",
+            "demo": any(best_match is candidate for candidate in ghost_peers),
             "expertise": target_subject,
             "peer_score": highest_score,
             "match_rate": match_rate

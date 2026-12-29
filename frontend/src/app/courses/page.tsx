@@ -69,8 +69,8 @@ export default function CoursesPage() {
       <div className="p-4 sm:p-8 w-full max-w-7xl mx-auto h-full flex flex-col animate-in fade-in duration-500">
         <div className="mb-8 flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">Textbook Library</h1>
-            <p className="text-gray-600">Access your standard textbooks and view your saved notes.</p>
+            <h1 className="text-3xl font-bold text-gray-900 mb-2">Subject notebooks</h1>
+            <p className="text-gray-600">Choose a textbook to write and review your own notes.</p>
           </div>
           
           <div className="flex bg-gray-100 p-1 rounded-lg border border-gray-200 overflow-x-auto max-w-full">
@@ -98,7 +98,7 @@ export default function CoursesPage() {
                 <div className="flex items-center gap-2">
                   {allNotes[book.id] && <span className="text-xs bg-amber-100 text-amber-700 px-2 py-1 rounded font-bold">Has Notes</span>}
                   <button className={`text-sm font-bold hover:underline ${selectedBook?.id === book.id ? "text-blue-700" : "text-blue-600"}`}>
-                    {selectedBook?.id === book.id ? "Taking Notes..." : "Open Book"}
+                    {selectedBook?.id === book.id ? "Taking Notes..." : "Open notes"}
                   </button>
                 </div>
               </div>

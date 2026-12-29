@@ -136,3 +136,14 @@ def test_private_state_and_atomic_profile_update(client):
     assert client.patch(url, headers=a, json=update).status_code == 200
     for password, status in [(PASSWORD, 401), (PASSWORD + "!", 200)]:
         assert client.post(API + "/auth/login", data={"username": "learnera@example.org", "password": password}).status_code == status
+
+
+def test_discovery_opt_out(client):
+    student = register(client, "mathmentor")
+    seeker = register(client, "seeker")
+    client.post(API + "/assessments/submit", headers=student, json={"subject": "Mathematics", "score": 100})
+    def best():
+        return client.get(API + "/ml/match", headers=seeker).json()["top_match"]
+    assert best()["name"] == "mathmentor" and not best()["demo"]
+    assert client.patch(API + "/users/me", headers=student, json={"discovery": False}).status_code == 200
+    assert best()["name"] != "mathmentor"

@@ -62,7 +62,7 @@ export default function StudySyncPage() {
       <div className="p-8 w-full max-w-7xl mx-auto animate-in fade-in duration-500">
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-gray-900 mb-2">StudySync Match</h1>
-          <p className="text-gray-600">Our Machine Learning algorithm pairs you with the perfect study partner based on your skill gaps.</p>
+          <p className="text-gray-600">StudySync compares quiz scores to suggest a peer for your largest skill gap. Saved peers are private bookmarks.</p>
         </div>
 
         {!mlData?.focus_areas?.length && !mlData?.strengths?.length ? (
@@ -120,6 +120,7 @@ export default function StudySyncPage() {
                       </div>
                       <div>
                         <h3 className="text-2xl font-bold text-gray-900 mb-1">{mlData.top_match.name}</h3>
+                        {mlData.top_match.demo && <p className="text-sm font-medium">Sample profile</p>}
                         <p className="text-blue-700 font-medium bg-blue-100 inline-block px-3 py-1 rounded-full text-sm">
                           Strong in {mlData.top_match.expertise} (Score: {mlData.top_match.peer_score}%)
                         </p>
